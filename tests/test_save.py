@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from savekit.check import DamagedError
+
 from theforge.forge.blade import Grade
 from theforge.modes import CLASSIC, FORGE
 from theforge.save import (
@@ -14,7 +16,6 @@ from theforge.save import (
     MOST_NUMBER,
     NAME,
     VERSION,
-    DamagedSaveError,
     Save,
     load,
     read,
@@ -73,7 +74,7 @@ class HostileSaveTests(SaveTestCase):
         for what, data in hostile.items():
             with self.subTest(what):
                 self.write(data)
-                with self.assertRaises(DamagedSaveError):
+                with self.assertRaises(DamagedError):
                     read(self.path)
 
     def test_not_json_too_big_or_not_text_is_refused(self) -> None:
@@ -85,7 +86,7 @@ class HostileSaveTests(SaveTestCase):
         }.items():
             with self.subTest(what):
                 self.path.write_bytes(content)
-                with self.assertRaises(DamagedSaveError):
+                with self.assertRaises(DamagedError):
                     read(self.path)
 
     def test_a_damaged_save_is_put_aside_and_the_smith_starts_afresh(self) -> None:

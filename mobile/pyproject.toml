@@ -2,7 +2,7 @@
 # forge and its libraries into src/ first.
 [project]
 name = "theforge"
-version = "0.1.0"
+version = "0.1.1"
 description = "The Forge: temper blades in a brick-breaking forge."
 requires-python = ">=3.12"
 license = "MIT"

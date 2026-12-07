@@ -57,8 +57,8 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 
 The libraries are from [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits),
 pinned by tag in `requirements/libs.txt` and `pyproject.toml`: `arcadekit` (the game
-core), `sketchkit` (drawing) and `arcadeshell` (the game's screens on the desktop and
-the phone).
+core), `sketchkit` (drawing), `arcadeshell` (the game's screens on the desktop and
+the phone) and `savekit` (the save: where it's kept, written whole, checked when read).
 
 ### Releases
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "theforge"
-version = "0.1.0"
+version = "0.1.1"
 description = "The Forge: temper blades in a brick-breaking forge, on the desktop and Android."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -12,9 +12,10 @@ license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
     # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
-    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=arcadekit",
-    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=sketchkit",
-    "arcadeshell @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.3.0#subdirectory=arcadeshell",
+    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadekit",
+    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=sketchkit",
+    "arcadeshell @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadeshell",
+    "savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=savekit",
 ]
 
 [project.optional-dependencies]
@@ -37,7 +38,7 @@ line-length = 99
 target-version = "py311"
 extend-include = ["*.pyw"]
 extend-exclude = ["mobile/build", "mobile/src/theforge", "mobile/src/arcadekit",
-                  "mobile/src/sketchkit", "mobile/src/arcadeshell"]
+                  "mobile/src/sketchkit", "mobile/src/arcadeshell", "mobile/src/savekit"]
 
 [tool.ruff.lint]
 select = [

@@ -17,3 +17,4 @@ fine_blades  # unused function (src\theforge\modes.py:33)
 _.title  # unused attribute (src\theforge\phone\app.py:63)
 _.bgcolor  # unused attribute (src\theforge\phone\app.py:65)
 _.on_app_lifecycle_state_change  # unused attribute (src\theforge\phone\app.py:75)
+_.value  # unused attribute (src\theforge\phone\app.py:52): Flet shows a Text's value
