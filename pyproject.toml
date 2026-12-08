@@ -8,7 +8,7 @@ version = "0.1.1"
 description = "The Forge: temper blades in a brick-breaking forge, on the desktop and Android."
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
+license = "LicenseRef-Proprietary"
 license-files = ["LICENSE"]
 dependencies = [
     # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
