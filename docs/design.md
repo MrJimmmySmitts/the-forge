@@ -7,6 +7,8 @@ a skill the game has. The forge began as Brick Breaker's next version in
 [Number Go Up](https://github.com/MrJimmmySmitts/number-go-up), and became a game of its
 own on 2026-12-08; Number Go Up imports it.
 
+How it began, inside Number Go Up, is in [origins.md](origins.md).
+
 ## Two modes
 
 - **Forge** (first, and picked until another is): commission after commission, until
