@@ -17,6 +17,8 @@ try:
 except ImportError:  # the desktop is optional
     QApplication = None  # type: ignore[assignment,misc]
 
+from records_help import bests, book
+
 from theforge.forge.blade import Grade
 from theforge.forge.game import Forge
 from theforge.modes import CLASSIC, FORGE
@@ -33,7 +35,7 @@ class WindowTests(unittest.TestCase):
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
         self.path = Path(self._dir.name) / NAME
-        store(self.path, Save(xp=15, best={FORGE: 77}))
+        store(self.path, Save(xp=15, records=book({FORGE: 77})))
         self.window = ForgeWindow(self.path, seed=1)
         self.addCleanup(self.window.close)
         self.window.show()
@@ -56,7 +58,7 @@ class WindowTests(unittest.TestCase):
         game.end()
         self.page.view.tick(0.1)
         self.assertIn("New best: 500!", self.window.statusBar().currentMessage())
-        self.assertEqual(read(self.path).best[FORGE], 500)
+        self.assertEqual(bests(read(self.path))[FORGE], 500)
         self.assertEqual(self.window.smith.text(), "Smith 2 · 17/20 XP")
 
     def test_a_mode_is_remembered(self) -> None:

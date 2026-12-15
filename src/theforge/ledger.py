@@ -7,13 +7,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from arcadekit.core import ArcadeGame
+from recordkit.entry import Entry, utc_now
 
 from theforge.forge.blade import Grade
 from theforge.forge.game import Forge
 from theforge.progress import earned, level_for
-from theforge.save import Save
+from theforge.save import RANKING, Save, best
 
 
 @dataclass(frozen=True)
@@ -39,14 +41,15 @@ class Finished:
         return self.level_after > self.level_before
 
 
-def note(save: Save, mode: str, game: ArcadeGame) -> Finished:
+def note(save: Save, mode: str, game: ArcadeGame, at: datetime | None = None) -> Finished:
     """Note ``game`` of ``mode`` in ``save``: its score, its blades and their experience."""
     blades = tuple(game.blades) if isinstance(game, Forge) else ()
-    best_before = save.best.get(mode, 0)
+    best_before = best(save, mode)
     level_before = level_for(save.xp)
     xp = earned(blades)
     save.xp += xp
-    save.best[mode] = max(best_before, game.score)
+    entry = Entry(game.score, game.seconds, won=game.won, at=at or utc_now())
+    save.records.note(mode, entry, RANKING)
     save.played[mode] = save.played.get(mode, 0) + 1
     for grade in blades:
         save.blades[grade] = save.blades.get(grade, 0) + 1

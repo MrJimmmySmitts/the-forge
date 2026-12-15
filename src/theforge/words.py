@@ -5,7 +5,7 @@ from __future__ import annotations
 from theforge.forge.blade import Grade
 from theforge.ledger import Finished
 from theforge.progress import Progress
-from theforge.save import Save
+from theforge.save import Save, best
 
 
 def finished_text(done: Finished) -> str:
@@ -34,6 +34,6 @@ def rack_lines(save: Save) -> tuple[str, ...]:
     """Return the blades made, best grade first, and the best scores, a line each."""
     lines = [f"{grade.label}: {save.blades.get(grade, 0):,}" for grade in reversed(list(Grade))]
     lines.append(f"Blades in all: {sum(save.blades.values()):,}")
-    lines.append(f"Best at the forge: {save.best.get('forge', 0):,}")
-    lines.append(f"Best at the classic: {save.best.get('classic', 0):,}")
+    lines.append(f"Best at the forge: {best(save, 'forge'):,}")
+    lines.append(f"Best at the classic: {best(save, 'classic'):,}")
     return tuple(lines)

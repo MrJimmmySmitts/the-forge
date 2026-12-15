@@ -97,7 +97,8 @@ blade Fine or better: `fine_blades`), cosmetics (a `Trim`) and synced scores.
 ## The save
 
 A small JSON file on the device (`save.json`): the experience, the mode last picked, each
-mode's best score and games played, and the blades made by grade. It's written whole
+mode's top 10 scores (each with its day: a recordkit `RecordBook` under `records`; an older
+save's best score carries on as its first) and games played, and the blades made by grade. It's written whole
 after each game. What's read is checked first; a damaged save is put aside as
 `save.json.damaged`, and the smith starts afresh.
 
@@ -108,3 +109,10 @@ after each game. What's read is checked first; a damaged save is put aside as
   catch), star metal (rare, deep in the wall), tongs (catch and re-aim the ball), the
   whetstone, and reworking a blade.
 - Art, sound, and a cosmetic to earn on its own.
+
+## Records
+
+Each mode keeps its top 10 scores, each with the day it was played. A win always pops
+them up (arcadeshell's records), the new game marked and the other mode's a pick away;
+any other game does if it places, so the first ten games of a mode always do, then only
+the ones that make the top 10.

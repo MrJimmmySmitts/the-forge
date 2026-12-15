@@ -12,17 +12,16 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from arcadeshell.records import Records
-
 from theforge.ledger import note
 from theforge.progress import Progress
-from theforge.save import load, store
+from theforge.save import RANKING, load, store
 from theforge.smith import Smith
 from theforge.words import finished_text
 
 if TYPE_CHECKING:
     from arcadekit.core import ArcadeGame
     from arcadeshell.spec import GameSpec
+    from recordkit.board import Board
     from sketchkit.palette import Palette
 
 
@@ -66,10 +65,10 @@ class Keeper:
             self.save.mode = variant
             store(self.path, self.save)
 
-    def records(self, spec: GameSpec[Any], variant: str) -> Records:
-        """Return the best score at ``variant``."""
+    def records(self, spec: GameSpec[Any], variant: str) -> Board:
+        """Return the top 10 scores at ``variant`` (the mode)."""
         del spec
-        return Records(self.save.best.get(variant, 0))
+        return self.save.records.board(variant, RANKING)
 
     def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:
         """Note a finished game and write the save; return what to say about it."""

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from arcadeshell.records import Records
+from records_help import bests, book, top
 
 from theforge.classic import Bricks
 from theforge.forge.blade import Grade
@@ -34,7 +34,7 @@ class LedgerTests(unittest.TestCase):
         done = note(save, FORGE, forge_with(120, Grade.FINE, Grade.MASTERWORK))
         self.assertTrue(done.new_best)
         self.assertEqual((done.xp, save.xp), (9, 9))
-        self.assertEqual(save.best, {FORGE: 120})
+        self.assertEqual(bests(save), {FORGE: 120})
         self.assertEqual(save.played, {FORGE: 1})
         self.assertEqual(save.blades, {Grade.FINE: 1, Grade.MASTERWORK: 1})
         again = note(save, FORGE, forge_with(50, Grade.MASTERWORK))
@@ -49,7 +49,7 @@ class LedgerTests(unittest.TestCase):
         game.score = 300
         done = note(save, CLASSIC, game)
         self.assertEqual((done.xp, done.blades, save.xp), (0, (), 0))
-        self.assertEqual(save.best, {CLASSIC: 300})
+        self.assertEqual(bests(save), {CLASSIC: 300})
 
 
 class WordsTests(unittest.TestCase):
@@ -63,7 +63,7 @@ class WordsTests(unittest.TestCase):
     def test_the_smith_and_the_rack(self) -> None:
         self.assertEqual(smith_text(Progress(STEP + 3)), f"Smith 2 · 3/{2 * STEP} XP")
         self.assertIn("the most", smith_text(Progress(xp_for(TOP))))
-        lines = rack_lines(Save(best={FORGE: 5}, blades={Grade.FINE: 2}))
+        lines = rack_lines(Save(records=book({FORGE: 5}), blades={Grade.FINE: 2}))
         self.assertEqual(lines[0], "Masterwork: 0")
         self.assertIn("Fine: 2", lines)
         self.assertIn("Blades in all: 2", lines)
@@ -86,7 +86,7 @@ class KeeperTests(unittest.TestCase):
     def test_it_gives_the_screens_the_smith_the_mode_and_the_best(self) -> None:
         self.assertEqual(self.keeper.player(SPEC).level, 1)
         self.assertEqual(self.keeper.variant(SPEC), FORGE)
-        self.assertEqual(self.keeper.records(SPEC, FORGE), Records(0))
+        self.assertEqual(self.keeper.records(SPEC, FORGE).entries, (), "nothing played yet")
         self.assertIs(self.keeper.colours, DARK)
         self.assertIsNone(self.keeper.prize_earned(SPEC), "no prizes on its own")
 
@@ -101,9 +101,9 @@ class KeeperTests(unittest.TestCase):
         self.assertIn("New best: 200!", said)
         self.assertIn("level 2", said)
         self.assertEqual(self.changes, 1)
-        self.assertEqual(read(self.path).best, {FORGE: 200})
+        self.assertEqual(bests(read(self.path)), {FORGE: 200})
         self.assertEqual(self.keeper.player(SPEC).level, 2, "the smith grew")
-        self.assertEqual(self.keeper.records(SPEC, FORGE).best, 200)
+        self.assertEqual(top(self.keeper.records(SPEC, FORGE)), 200)
         self.keeper.say("hello")
         self.assertEqual(self.told, ["hello"])
 
