@@ -12,10 +12,12 @@ and its own arcadeshell host. Free and offline-only: no accounts, servers or tra
 
 - `src/theforge/`: the game. Everything but `desktop/` (Qt) and `phone/` (Flet) is
   toolkit-free; `tests/test_layout.py` checks it.
-- The libraries are alloworld-kits' (`arcadekit`, `sketchkit`, `arcadeshell`), pinned by
-  tag in `requirements/libs.txt` and asked for by version range in
+- The libraries are alloworld-kits' (`arcadekit`, `sketchkit`, `arcadeshell`, `savekit`,
+  `recordkit`), pinned by tag in `requirements/libs.txt` and asked for by version range in
   `pyproject.toml` (the next minor version is out: a breaking change).
   Code general enough for another game goes there, not here.
+- `task record` and `task record:check` (AlloEngine's recorder) prove a change in the code
+  changed nothing in play: record before it, check after it. Add a scene for anything new.
 - `mobile/`: the Android project. `mobile/src/theforge` and the libraries there are
   copies made by the build: never edit them.
 
