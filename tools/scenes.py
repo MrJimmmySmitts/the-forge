@@ -57,8 +57,8 @@ def state(game: Game) -> str:
     if isinstance(game, Forge):
         said += [
             game.commission.name, game.quality, game.grade.key, game.heat, game.away,
-            game.quenches, game.rust_in, [blade.key for blade in game.blades], game.warnings(),
-            sorted(game.spread.items()),
+            game.quenches, [blade.key for blade in game.blades], game.warnings(),
+            sorted(game.spreading.going.items()),
             [(at, block.kind.char, block.health) for at, block in game.blocks.items()],
         ]  # fmt: skip
     else:
@@ -310,7 +310,8 @@ def finished(quality: float, *, commissions: int = 1) -> Iterator[str | Look]:
     game = Forge(3, None, walls)
     for _ in range(3):
         blocks = [at for at, block in game.blocks.items() if block.kind.needed]
-        game.blocks = {at: b for at, b in game.blocks.items() if at == blocks[0] or b.kind.bad}
+        for at in blocks[1:]:
+            del game.blocks[at]
         game.blocks[blocks[0]] = Block(Kind.IRON)
         game.quality = quality
         _send(game, _under(blocks[0]), 0.0)

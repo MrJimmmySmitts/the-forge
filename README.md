@@ -44,7 +44,7 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | --- | --- |
 | `court` | The field, paddle and ball both modes share (no toolkit, like everything but the apps) |
 | `classic` | Brick Breaker's rules |
-| `forge/` | The forge: `stats` (the smith's, from a level), `blocks` (the cast), `blade` (quality, grades, heat), `commissions` (the handmade walls), `generate` (the endless ones), `game` (the rules) |
+| `forge/` | The forge: `stats` (the smith's, from a level), `blocks` (the cast), `blade` (quality, grades, heat), `commissions` (the handmade walls), `generate` (the endless ones), `spreading` (cracks and rust, each an AlloEngine `Rule`), `game` (the rules) |
 | `modes` | The two modes, `make()` one, and `fine_blades()` |
 | `trim`, `smith` | What the forge is drawn in, and who's at it (a level and a trim) |
 | `palette` | The light and dark themes, and each grade's colour |

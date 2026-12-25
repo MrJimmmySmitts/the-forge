@@ -14,7 +14,7 @@ What's new:
   good and bad. **Quench** (down, or S) cools it at once, three times a wall.
 * **Cracks and rust spread.** Breaking a crack runs one into a block beside it;
   rust left standing spreads into a block beside it every few seconds. Where
-  each will go is chosen ahead, so Eye can show it.
+  each will go is chosen ahead, so Eye can show it (:mod:`theforge.forge.spreading`).
 * A run goes on, commission after commission, until the last ball is lost.
 
 The score: each block's points when broken, and each blade's grade bonus.
@@ -24,19 +24,17 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from arcadekit.core import STEPS_A_SECOND, Control
+from arcadekit.core import Control
 
 from theforge.court import Brick, BrickCourt
 from theforge.forge.blade import HOTTEST, START, Grade, grade_of, tempered
-from theforge.forge.blocks import Block, Kind
+from theforge.forge.blocks import Block
 from theforge.forge.commissions import HANDMADE, Commission, read
 from theforge.forge.generate import generate
+from theforge.forge.spreading import Spreading
 from theforge.forge.stats import SmithStats
 
 QUENCHES = 3  # a wall
-RUST_STEPS = STEPS_A_SECOND * 6  # how often rust spreads, with the ball in play
-SPREADERS = (Kind.CRACK, Kind.RUST)
-NEIGHBOURS = ((0, -1), (1, 0), (0, 1), (-1, 0))
 
 
 class Forge(BrickCourt):
@@ -58,8 +56,6 @@ class Forge(BrickCourt):
         self.quality = START
         self.away = 0  # steps since the ball last left the paddle
         self.quenches = QUENCHES
-        self.rust_in = RUST_STEPS  # steps until rust next spreads
-        self.spread: dict[Brick, Brick] = {}  # where each crack or rust spreads next
         self.blades: list[Grade] = []  # the blades finished, in order
         self._build()
         self.rest()
@@ -80,12 +76,7 @@ class Forge(BrickCourt):
 
     def warnings(self) -> list[Brick]:
         """Return the blocks that Eye shows a crack or rust will spread into."""
-        shown = {Kind.RUST: self.stats.sees_rust, Kind.CRACK: self.stats.sees_cracks}
-        return sorted(
-            target
-            for source, target in self.spread.items()
-            if source in self.blocks and shown.get(self.blocks[source].kind, False)
-        )
+        return self.spreading.seen(self.stats)
 
     # ----- input -----
 
@@ -130,12 +121,9 @@ class Forge(BrickCourt):
         self.away = 0
 
     def in_play(self) -> None:
-        """Warm the ball, and spread rust when it's time."""
+        """Warm the ball, and let what spreads hear of the step."""
         self.away += 1
-        self.rust_in -= 1
-        if self.rust_in <= 0:
-            self.rust_in = RUST_STEPS
-            self._spread(Kind.RUST)
+        self.spreading.passed()
 
     def wall_done(self) -> bool:
         """Return whether every block that must be broken is gone."""
@@ -161,46 +149,11 @@ class Forge(BrickCourt):
         self.broken.append(brick)
         self.score += block.kind.points
         self.quality = tempered(self.quality, block.kind.quality, self.heat)
-        target = self.spread.pop(brick, None)
-        if block.kind is Kind.CRACK and target is not None and self._spoilable(target):
-            self.blocks[target] = Block(Kind.CRACK)
-        self._plan()
-
-    def _spread(self, kind: Kind) -> None:
-        """Spread each ``kind`` block into where it was going."""
-        for source in sorted(self.blocks):
-            target = self.spread.get(source)
-            if self.blocks[source].kind is kind and target and self._spoilable(target):
-                self.blocks[target] = Block(kind)
-        self._plan()
-
-    def _plan(self) -> None:
-        """Choose where each crack and rust spreads next, keeping choices still good."""
-        for source in sorted(self.blocks):
-            if self.blocks[source].kind not in SPREADERS:
-                self.spread.pop(source, None)
-                continue
-            if self._spoilable(self.spread.get(source)):
-                continue
-            x, y = source
-            near = [(x + dx, y + dy) for dx, dy in NEIGHBOURS]
-            choices = [cell for cell in near if self._spoilable(cell)]
-            if choices:
-                self.spread[source] = choices[self.random.randrange(len(choices))]
-            else:
-                self.spread.pop(source, None)
-        for source in [s for s in self.spread if s not in self.blocks]:
-            del self.spread[source]
-
-    def _spoilable(self, cell: Brick | None) -> bool:
-        block = self.blocks.get(cell) if cell is not None else None
-        return block is not None and block.kind.needed
+        self.spreading.broken(brick, block.kind)
 
     def _build(self) -> None:
         self.blocks = read(self.commission)
         self.quality = START
         self.away = 0
         self.quenches = QUENCHES
-        self.rust_in = RUST_STEPS
-        self.spread = {}
-        self._plan()
+        self.spreading = Spreading(self.blocks, self.random)

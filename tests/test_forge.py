@@ -13,8 +13,9 @@ from theforge.court import BALLS, COLUMNS, HEIGHT, PADDLE_WIDTH
 from theforge.forge.blade import START, Grade, grade_of, tempered
 from theforge.forge.blocks import Block, Kind
 from theforge.forge.commissions import HANDMADE, MOST_ROWS, Commission, read
-from theforge.forge.game import QUENCHES, RUST_STEPS, Forge
+from theforge.forge.game import QUENCHES, Forge
 from theforge.forge.generate import LONGEST_ANVIL, generate
+from theforge.forge.spreading import RUST_STEPS
 from theforge.forge.stats import MOST, ORDER, SmithStats, for_level
 
 
@@ -238,16 +239,16 @@ class ForgeTests(unittest.TestCase):
 
     def test_a_crack_runs_into_the_block_chosen_for_it(self) -> None:
         game = forge("ixo", "iii")
-        target = game.spread[1, 0]
+        target = game.spreading.going[1, 0]
         self.assertIn(target, {(0, 0), (2, 0), (1, 1)})
         game.serve()
         game.strike((1, 0))
         self.assertIs(game.blocks[target].kind, Kind.CRACK)
-        self.assertIn(target, game.spread, "the new crack has its own way to go")
+        self.assertIn(target, game.spreading.going, "the new crack has its own way to go")
 
     def test_rust_spreads_while_the_ball_is_in_play(self) -> None:
         game = forge("ri", "#")
-        self.assertEqual(game.spread, {(0, 0): (1, 0)})
+        self.assertEqual(game.spreading.going, {(0, 0): (1, 0)})
         game.serve()
         for _ in range(RUST_STEPS - 1):
             game.in_play()
@@ -258,18 +259,18 @@ class ForgeTests(unittest.TestCase):
 
     def test_spreading_needs_a_good_block_beside_it(self) -> None:
         game = forge("rs#", "i")
-        self.assertEqual(game.spread, {(0, 0): (0, 1)})
+        self.assertEqual(game.spreading.going, {(0, 0): (0, 1)})
         game.serve()
         game.strike((0, 1))
-        self.assertEqual(game.spread, {}, "slag and anvil stone don't rust")
+        self.assertEqual(game.spreading.going, {}, "slag and anvil stone don't rust")
 
     def test_eye_shows_where_rust_and_cracks_go(self) -> None:
         wall = ("ri", "ii", "xi")
         self.assertEqual(forge(*wall).warnings(), [])
         rust_only = forge(*wall, stats=SmithStats(eye=1))
-        self.assertEqual(rust_only.warnings(), [rust_only.spread[0, 0]])
+        self.assertEqual(rust_only.warnings(), [rust_only.spreading.going[0, 0]])
         both = forge(*wall, stats=SmithStats(eye=2))
-        self.assertEqual(both.warnings(), sorted(both.spread.values()))
+        self.assertEqual(both.warnings(), sorted(both.spreading.going.values()))
 
     def test_the_run_ends_with_the_last_ball(self) -> None:
         game = forge("i")
