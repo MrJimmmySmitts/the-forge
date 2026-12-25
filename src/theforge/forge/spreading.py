@@ -59,7 +59,7 @@ class Crack(Spreader):
 
 
 class Rust(Spreader):
-    """Left standing, all of it spreads every :data:`RUST_STEPS`."""
+    """Left standing, all of it spreads every six seconds the ball is in play."""
 
     kind = Kind.RUST
 
