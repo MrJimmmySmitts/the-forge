@@ -1,1 +1,1 @@
-"""The forge on the desktop (Qt): its window, its look, and starting it."""
+"""The forge on the desktop (Qt): starting it in arcadeshell's window."""

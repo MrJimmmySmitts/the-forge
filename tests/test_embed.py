@@ -6,8 +6,9 @@ import subprocess
 import sys
 import unittest
 
-STANDALONE = ("theforge.keeper", "theforge.save", "theforge.ledger", "theforge.progress",
-              "theforge.words", "theforge.desktop", "theforge.phone", "theforge.__main__",
+STANDALONE = ("theforge.app", "theforge.keeper", "theforge.save", "theforge.ledger",
+              "theforge.progress", "theforge.words", "theforge.desktop", "theforge.phone",
+              "theforge.__main__",
               "PySide6", "flet")  # fmt: skip
 
 

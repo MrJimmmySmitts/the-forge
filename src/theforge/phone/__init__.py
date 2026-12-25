@@ -1,1 +1,1 @@
-"""The forge on the phone (Flet): its screen, and starting it."""
+"""The forge on the phone (Flet): starting it on arcadeshell's screen."""
