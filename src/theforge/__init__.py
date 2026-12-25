@@ -7,6 +7,7 @@ smith (:mod:`theforge.smith`, :mod:`theforge.trim`) and their progress
 (:mod:`theforge.progress`) are kept in a save (:mod:`theforge.save`,
 :mod:`theforge.ledger`); :mod:`theforge.keeper` is the host arcadeshell's
 screens are given, and :mod:`theforge.spec` the game as they show it;
-:mod:`theforge.embed` is all another app takes. The apps:
-:mod:`theforge.desktop` (Qt) and :mod:`theforge.phone` (Flet).
+:mod:`theforge.embed` is all another app takes. :mod:`theforge.app`
+is the forge standing alone, opened by :mod:`theforge.desktop` (Qt) and
+:mod:`theforge.phone` (Flet) in arcadeshell's window and screen.
 """

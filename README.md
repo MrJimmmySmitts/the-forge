@@ -54,8 +54,8 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | `words` | What's said: a finished game, the smith, the blades made |
 | `spec`, `keeper` | The forge as arcadeshell's screens show it, and the host they're given over the save |
 | `embed` | All another app (Number Go Up) takes, in one place: the game without the standalone save, keeper or apps (`tests/test_embed.py` checks it loads no toolkit) |
-| `desktop/` | The Qt window: `style`, `window`, `main` |
-| `phone/` | The Flet app: `app` |
+| `app` | The forge standing alone, as arcadeshell's `App`: its title, colours, save, the smith's level and the blades |
+| `desktop/`, `phone/` | Opening that in arcadeshell's window (Qt) and phone screen (Flet) |
 
 The libraries are from [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits),
 asked for by version range in `pyproject.toml` (any release in it will do, so an app
