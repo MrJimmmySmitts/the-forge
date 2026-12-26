@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
@@ -21,26 +23,29 @@ try:
 except ImportError:  # the phone's screen is optional on the desktop
     ft = None  # type: ignore[assignment]
 
-from records_help import bests, book
-
 from theforge.app import APP
 from theforge.forge.blade import Grade
 from theforge.forge.game import Forge
 from theforge.forge.stats import for_level
 from theforge.modes import CLASSIC, FORGE
 from theforge.palette import DARK, LIGHT
-from theforge.save import NAME, Save, read, store
 
 
 class AppCase(unittest.TestCase):
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.path = Path(folder.name) / NAME
-        store(self.path, Save(xp=15, records=book({FORGE: 77})))
+        self.path = Path(folder.name) / "save.json"
+        self.path.write_text(json.dumps({"version": 1, "xp": 15, "best": {FORGE: 77}}))
         home = mock.patch.dict(os.environ, {"THEFORGE_HOME": folder.name})
         home.start()
         self.addCleanup(home.stop)
+
+    def kept(self) -> Any:
+        return json.loads(self.path.read_text(encoding="utf-8"))
+
+    def best(self) -> int:
+        return int(self.kept()["records"][FORGE]["entries"][0]["score"])
 
     def finish(self, game: object) -> None:
         """End ``game``, two masterworks and a new best."""
@@ -77,12 +82,12 @@ class WindowTests(AppCase):
         self.finish(self.page.view.game)
         self.page.view.tick(0.1)
         self.assertIn("New best: 500!", self.window.statusBar().currentMessage())
-        self.assertEqual(bests(read(self.path))[FORGE], 500)
+        self.assertEqual(self.best(), 500)
         self.assertEqual(self.window.level.text(), "Smith 2 · 17/20 XP")
 
     def test_a_mode_is_remembered(self) -> None:
         self.page.pick(CLASSIC)
-        self.assertEqual(read(self.path).mode, CLASSIC)
+        self.assertEqual(self.kept()["mode"], CLASSIC)
         self.assertEqual(self.page.bar.best.text(), "0")
 
     def test_blades_and_the_theme(self) -> None:
@@ -135,7 +140,7 @@ class PhoneTests(AppCase):
         assert screen is not None
         self.finish(screen.play.game)
         screen.frame(1 / 60)
-        self.assertEqual(bests(read(self.path)), {FORGE: 500})
+        self.assertEqual(self.best(), 500)
         self.assertEqual(self.phone.host.level.value, "Smith 2 · 17/20 XP")
         shown = [call.args[0] for call in page.show_dialog.call_args_list]
         self.assertTrue(any(isinstance(said, ft.SnackBar) for said in shown), "said")

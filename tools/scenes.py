@@ -22,26 +22,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests"))
 from alloengine.recording import Look, Scene
 from arcadekit.core import STEP, STEPS_A_SECOND, Control
 from arcadekit.vector import Vec
+from ballkit.blocks import Block
+from ballkit.maps import WallMap
+from ballkit.worn import PLAIN, Worn
 from sketchkit.sketch import Sketch
-from test_drawing import Recorder
+from sketches import Recorder
 
 from theforge.classic import Bricks
-from theforge.court import BRICK_HEIGHT, BRICK_WIDTH, PADDLE_TOP, WALL_TOP, WIDTH
-from theforge.drawing.forge import draw_bricks
+from theforge.court import GRID, PADDLE_TOP, WIDTH
+from theforge.drawing import draw
 from theforge.forge.blade import HOTTEST, Grade
-from theforge.forge.blocks import Block, Kind
-from theforge.forge.commissions import HANDMADE, Commission
+from theforge.forge.blocks import CAST, IRON, Metal
+from theforge.forge.commissions import HANDMADE, ordered
 from theforge.forge.game import Forge
-from theforge.forge.generate import generate
 from theforge.forge.stats import SmithStats, for_level
 from theforge.modes import CLASSIC, FORGE, make
 from theforge.palette import DARK, LIGHT
 from theforge.smith import Smith
-from theforge.trim import Trim
 
 Game = Bricks | Forge
 LEVELS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 20)  # each raises a stat, up to all of them
-WORN = Trim("#AA3355", "#33AA55", "#C0C0FF", "#402010", "#FF8800", "#00CCFF")
+WORN = Worn("#AA3355", "#33AA55", "#C0C0FF", "#402010", "#FF8800", "#00CCFF")
 SAID_EVERY, SEEN_EVERY = 6, 120  # steps
 STARTS = (Control.LEFT, Control.RIGHT, Control.UP, Control.DOWN, Control.ACTION, Control.ALT)
 
@@ -50,26 +51,31 @@ def state(game: Game) -> str:
     """Return all that's going on, as a player would meet it."""
     ball = game.ball
     said: list[object] = [
-        game.phase.name, game.won, game.score, game.wall, game.balls, game.serving, game.target,
-        game.paddle, ball.position, ball.velocity, game.hits, sorted(game.speed_ups), game.broken,
-        game.breaks, game.random.getstate()[1][-1],
+        game.phase.name, game.won, game.score, game.number, game.balls, game.serving,
+        game.paddle.target, game.paddle.x, game.paddle.width, ball.position, ball.velocity,
+        game.pace.hits, sorted(game.pace.reasons), game.random.getstate()[1][-1],
+        [(at, block.kind.mark, block.health) for at, block in game.wall.blocks.items()],
     ]  # fmt: skip
     if isinstance(game, Forge):
         said += [
-            game.commission.name, game.quality, game.grade.key, game.heat, game.away,
-            game.quenches, [blade.key for blade in game.blades], game.warnings(),
-            sorted(game.spreading.going.items()),
-            [(at, block.kind.char, block.health) for at, block in game.blocks.items()],
+            game.commission.name, game.quality, game.grade.key, game.heat, game.warming.held,
+            game.warming.vents, [blade.key for blade in game.blades], game.foreseen(),
+            sorted(game.wall.going.items()),
         ]  # fmt: skip
     else:
-        said += [game.shrunk, [(at, colour.key) for at, colour in game.bricks.items()]]
+        said.append(game.shrunk)
     return repr(said)
+
+
+def broke(game: Game) -> bool:
+    """Return whether the last step broke anything."""
+    return any(not flash.age for flash in game.flashes)
 
 
 def seen(game: Game, *, dark: bool = False) -> Look:
     """Return what's drawn of ``game``."""
     sketch = Recorder(DARK if dark else LIGHT)
-    draw_bricks(cast(Sketch, sketch), game)
+    draw(cast(Sketch, sketch), game)
     return Look(repr(sketch.marks))
 
 
@@ -77,7 +83,7 @@ def watched(game: Game, seconds: float) -> Iterator[str | Look]:
     """Leave ``game`` to itself for ``seconds``, or until it's over."""
     for step in range(round(seconds * STEPS_A_SECOND)):
         game.step()
-        if step % SAID_EVERY == 0 or game.broken:
+        if step % SAID_EVERY == 0 or broke(game):
             yield state(game)
         if step % SEEN_EVERY == 0:
             yield seen(game, dark=step % (2 * SEEN_EVERY) == 0)
@@ -144,20 +150,19 @@ def _tap(game: Game, control: Control) -> None:
 
 def played(
     seed: int, mode: str, level: int = 1, *, keys: bool = False, slips: float = 0.0,
-    trim: Trim | None = None, seconds: int = 90,
+    worn: Worn = PLAIN, seconds: int = 90,
 ) -> Iterator[str | Look]:  # fmt: skip
     """Play a game for ``seconds``, or until it's over."""
-    smith = Smith(level, trim) if trim is not None else Smith(level)
-    game = make(seed, mode, smith)
+    game = make(seed, mode, Smith(level, worn))
     hand = Hand(game, seed, keys=keys, slips=slips)
     yield state(game)
     yield seen(game)
     for step in range(seconds * STEPS_A_SECOND):
         hand.act()
         game.step()
-        if step % SAID_EVERY == 0 or game.broken:
+        if step % SAID_EVERY == 0 or broke(game):
             yield state(game)
-        if step % SEEN_EVERY == 0 or (game.breaks and step % 30 == 0 and trim is not None):
+        if step % SEEN_EVERY == 0 or (worn != PLAIN and step % 30 == 0 and list(game.flashes)):
             yield seen(game, dark=step % (2 * SEEN_EVERY) == 0)
         if game.over:
             break
@@ -171,12 +176,13 @@ def last_bricks(wall: int, *, left: int = 1) -> Iterator[str | Look]:
     game = Bricks(4)
     game.start()
     for number in range(1, wall):
-        game.bricks = {}
-        assert game.wall == number
+        game.wall.blocks.clear()
+        assert game.number == number
         _send(game, Vec(14.0, 25.0), 0.0)
         yield from watched(game, 0.1)
-    game.bricks = dict(list(game.bricks.items())[-left:])
-    _send(game, _under(next(iter(game.bricks))), 0.0)
+    for at in list(game.wall.blocks)[:-left]:
+        del game.wall.blocks[at]
+    _send(game, _under(next(iter(game.wall.blocks))), 0.0)
     yield from watched(game, 2)
 
 
@@ -189,12 +195,13 @@ def _send(game: Game, at: Vec, degrees: float) -> None:
     game.start()
     game.serving = False
     game.ball.position = at
-    game.ball.velocity = Vec(math.sin(angle), -math.cos(angle)) * (game.speed * STEP)
+    game.ball.velocity = Vec(math.sin(angle), -math.cos(angle)) * (game.pace.speed * STEP)
 
 
 def _under(brick: tuple[int, int]) -> Vec:
     """Return a place just under ``brick``."""
-    return Vec((brick[0] + 0.5) * BRICK_WIDTH, WALL_TOP + (brick[1] + 1) * BRICK_HEIGHT + 0.6)
+    box = GRID.box(brick)
+    return Vec(box.centre.x, box.bottom + 0.6)
 
 
 def sent(mode: str, level: int = 1) -> Iterator[str | Look]:
@@ -211,7 +218,7 @@ def met(paddle: float, speed_ups: int, *, level: int = 1) -> Iterator[str | Look
     for off in range(-14, 15):
         for degrees in (150, 180, 215):
             game = make(1, FORGE, Smith(level))
-            game.speed_ups = {str(n) for n in range(speed_ups)}
+            game.pace.reasons = {str(n) for n in range(speed_ups)}
             game.place(paddle)
             x = game.paddle.x + off / 5
             _send(game, Vec(x, PADDLE_TOP - 1.0), degrees)
@@ -240,7 +247,7 @@ def moved(*, keys: bool) -> Iterator[str | Look]:
             for step in range(2 * STEPS_A_SECOND):
                 game.step()
                 if step == 100:
-                    game.serve()
+                    game.launch()
                 yield state(game)
             game.release(control)
         game.press(Control.LEFT)
@@ -265,16 +272,16 @@ def started() -> Iterator[str | Look]:
 
 
 def _forge(wall: Sequence[str], stats: SmithStats | None = None, seed: int = 1) -> Forge:
-    return Forge(seed, stats, [Commission("A test", tuple(wall))])
+    return Forge(seed, stats, [WallMap("A test", tuple(wall))])
 
 
-def struck(kind: Kind, arm: int) -> Iterator[str | Look]:
+def struck(kind: Metal, arm: int) -> Iterator[str | Look]:
     """Strike a ``kind`` of block at each heat till it's gone (if it ever is)."""
     for heat in range(HOTTEST + 1):
-        game = _forge(("iiiiiii", "iii" + kind.char + "iii"), SmithStats(arm=arm))
+        game = _forge(("iiiiiii", "iii" + kind.mark + "iii"), SmithStats(arm=arm))
         for _ in range(4):
             _send(game, _under((3, 1)), 0.0)
-            game.away = heat * game.stats.heat_steps
+            game.warming.held = heat * game.warming.every
             yield state(game)
             for _ in range(12):
                 game.step()
@@ -289,30 +296,38 @@ def spreading(wall: Sequence[str], eye: int, seed: int, *, broken: bool) -> Iter
     _send(game, Vec(14.0, 25.0), 45.0)
     for step in range(60 * STEPS_A_SECOND):
         if broken and step % 60 == 0:
-            bad = [at for at, block in game.blocks.items() if block.kind.bad]
+            bad = [at for at, block in game.wall.blocks.items() if block.kind.optional]
             if bad:
                 _send(game, _under(bad[step // 60 % len(bad)]), 0.0)
         elif game.ball.position.y > 28.0:
             _send(game, Vec(14.0, 25.0), 45.0 if step % 2 else -45.0)
         game.step()
-        if step % SAID_EVERY == 0 or game.broken:
+        if step % SAID_EVERY == 0 or broke(game):
             yield state(game)
         if step % SEEN_EVERY == 0:
             yield seen(game)
-        if game.wall > 1:
+        if game.number > 1:
             break
     yield state(game)
 
 
+def cleaned() -> Iterator[str | Look]:
+    """Break each flux in a wall, one after another, and see what's beside it cleaned."""
+    game = _forge(CLEANED, SmithStats(eye=2))
+    for at in ((2, 0), (2, 1), (2, 2)):
+        _send(game, _under(at), 0.0)
+        yield from watched(game, 0.2)
+
+
 def finished(quality: float, *, commissions: int = 1) -> Iterator[str | Look]:
     """Finish a blade of ``quality``: its grade, its bonus, and the next commission."""
-    walls = [Commission(f"Blade {n}", ("i", "  ss", "  #")) for n in range(commissions)]
+    walls = [WallMap(f"Blade {n}", ("i", "  ss", "  #")) for n in range(commissions)]
     game = Forge(3, None, walls)
     for _ in range(3):
-        blocks = [at for at, block in game.blocks.items() if block.kind.needed]
+        blocks = [at for at, block in game.wall.blocks.items() if block.kind.needed]
         for at in blocks[1:]:
-            del game.blocks[at]
-        game.blocks[blocks[0]] = Block(Kind.IRON)
+            del game.wall.blocks[at]
+        game.wall.blocks[blocks[0]] = Block(IRON)
         game.quality = quality
         _send(game, _under(blocks[0]), 0.0)
         yield from watched(game, 0.2)
@@ -321,7 +336,7 @@ def finished(quality: float, *, commissions: int = 1) -> Iterator[str | Look]:
 
 def quenched(level: int) -> Iterator[str | Look]:
     """Heat the ball right up and quench it, till there are no quenches left."""
-    game = Forge(1, for_level(level), [Commission("A test", ("i",))])
+    game = Forge(1, for_level(level), [WallMap("A test", ("i",))])
     _tap(game, Control.DOWN)
     yield state(game)
     for _ in range(4):
@@ -346,8 +361,8 @@ def commissions() -> Iterator[str | Look]:
         yield seen(game)
     for seed in range(4):
         for depth in range(24):
-            made = generate(depth, random.Random(seed * 100 + depth))
-            yield repr(made)
+            made = ordered(depth, random.Random(seed * 100 + depth))
+            yield repr((made.name, made.rows))
             yield seen(Forge(1, None, [made]))
 
 
@@ -356,16 +371,22 @@ def smiths() -> Iterator[str]:
     for level in range(-1, 25):
         stats = for_level(level)
         yield repr((
-            stats, stats.summary, stats.damage, stats.paddle_width, stats.heat_steps, stats.balls,
+            stats.summary, stats.damage, stats.paddle_width, stats.heat_seconds, stats.balls,
             stats.sees_rust, stats.sees_cracks,
         ))  # fmt: skip
 
 
 MIXED = ("iixiirii", "iiriixii", "iiiiiiii", "CxCrC#ii")
 SHUT_IN = ("x#r", "#i#")  # nowhere to spread
-WALLS = {"mixed": MIXED, "shut in": SHUT_IN, "all iron but one": ("iiiiii", "iiriii", "iiiiii")}
+CLEANED = (" sfr  ii", " xfx iii", "irfsi")
+WALLS = {
+    "mixed": MIXED,
+    "with flux": CLEANED,
+    "shut in": SHUT_IN,
+    "all iron but one": ("iiiiii", "iiriii", "iiiiii"),
+}
 PARTS = {
-    name: Trim(**{name: getattr(WORN, name)})
+    name: Worn(**{name: getattr(WORN, name)})
     for name in ("ball", "paddle", "finish", "backdrop", "trail", "shatter")
 }
 
@@ -381,10 +402,10 @@ SCENES: dict[str, Scene] = {
     "classic, both walls": partial(played, 40, CLASSIC, seconds=600),
     **{f"no one at the paddle, {mode}": partial(played, 6, mode, slips=1.0)
        for mode in (FORGE, CLASSIC)},
-    **{f"{mode}, all worn": partial(played, 7, mode, 5, trim=WORN, seconds=30)
+    **{f"{mode}, all worn": partial(played, 7, mode, 5, worn=WORN, seconds=30)
        for mode in (FORGE, CLASSIC)},
-    **{f"{part} worn": partial(played, 8, FORGE, trim=trim, seconds=8)
-       for part, trim in PARTS.items()},
+    **{f"{part} worn": partial(played, 8, FORGE, worn=worn, seconds=8)
+       for part, worn in PARTS.items()},
     **{f"the last bricks of wall {wall}": partial(last_bricks, wall) for wall in (1, 2)},
     **{f"sent every way, {mode}": partial(sent, mode) for mode in (FORGE, CLASSIC)},
     **{f"met by the paddle at {x}, {ups} speed-ups, level {level}":
@@ -393,8 +414,8 @@ SCENES: dict[str, Scene] = {
     **{f"the paddle, {'keys' if keys else 'mouse'}": partial(moved, keys=keys)
        for keys in (False, True)},
     "started every way": started,
-    **{f"{kind.label}, struck with arm {arm}": partial(struck, kind, arm)
-       for kind in Kind for arm in (0, 1, 2)},
+    **{f"{kind.name}, struck with arm {arm}": partial(struck, kind, arm)
+       for kind in CAST for arm in (0, 1, 2)},
     **{f"{name}, eye {eye}, seed {seed}, {'broken' if broken else 'left'}":
        partial(spreading, wall, eye, seed, broken=broken)
        for name, wall in WALLS.items() for eye in (0, 1, 2) for seed in (1, 2)
@@ -404,6 +425,7 @@ SCENES: dict[str, Scene] = {
                               *(float(g.least) for g in Grade)})},
     "three blades, one after another": partial(finished, 55.0, commissions=3),
     **{f"quenched, level {level}": partial(quenched, level) for level in (1, 4, 9)},
+    "flux, one after another": cleaned,
     "every commission": commissions,
     "what each level gives": smiths,
 }  # fmt: skip

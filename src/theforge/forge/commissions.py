@@ -1,60 +1,23 @@
 """The forge's commissions: each wall is an order, with its own layout (no toolkit).
 
-A commission's wall is a map, one string per row from the top, each character a
-block: a space is empty, and any other character is a
-:class:`~theforge.forge.blocks.Kind`'s (``i`` plain iron, ``o`` pure ore,
-``C`` carbon, ``s`` slag, ``x`` a crack, ``r`` rust, ``#`` anvil stone). A row
-shorter than the field is empty to its end. The handmade commissions bring in
-the cast one kind at a time; after them, walls are generated
-(:mod:`theforge.forge.generate`).
+The handmade ones are maps, each letter one of the cast (:mod:`theforge.forge.blocks`), and bring
+it in one kind at a time. After them they're made up from the game's seed, deeper and with more
+bad blocks as the run goes on (:func:`ordered`). Anvil stone comes in short runs, at most one a
+row, so it can never shut a block in.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from random import Random
 
-from theforge.court import COLUMNS, Brick
-from theforge.forge.blocks import Block, Kind
+from ballkit.making import Gap, Recipe, Run, made
+from ballkit.maps import WallMap
 
-MOST_ROWS = 10  # a wall's deepest, leaving room to play under it
-EMPTY = " "
-
-
-@dataclass(frozen=True)
-class Commission:
-    """One wall: its name (what was ordered) and its map."""
-
-    name: str
-    wall: tuple[str, ...]
-
-
-def read(commission: Commission) -> dict[Brick, Block]:
-    """Read ``commission``'s map into fresh blocks, by (column, row).
-
-    Raises:
-        ValueError: if the map is too big, has a character that stands for
-            nothing, or has nothing that must be broken.
-    """
-    if len(commission.wall) > MOST_ROWS:
-        raise ValueError(f"{commission.name}: {len(commission.wall)} rows, not {MOST_ROWS}")
-    blocks: dict[Brick, Block] = {}
-    for row, line in enumerate(commission.wall):
-        if len(line) > COLUMNS:
-            raise ValueError(f"{commission.name}: row {row} is longer than {COLUMNS}")
-        for column, char in enumerate(line):
-            if char == EMPTY:
-                continue
-            kind = Kind.from_char(char)
-            if kind is None:
-                raise ValueError(f"{commission.name}: {char!r} stands for nothing")
-            blocks[column, row] = Block(kind)
-    if not any(block.kind.needed for block in blocks.values()):
-        raise ValueError(f"{commission.name}: nothing to break")
-    return blocks
-
+from theforge.court import COLUMNS, MOST_ROWS
+from theforge.forge.blocks import ANVIL, CARBON, CRACK, FLUX, IRON, ORE, RUST, SLAG
 
 HANDMADE = (
-    Commission(
+    WallMap(
         "A farmer's sickle",  # pure ore: aim for it
         (
             "oooooooooooooo",
@@ -64,7 +27,7 @@ HANDMADE = (
             "iiiiiiiiiiiiii",
         ),
     ),
-    Commission(
+    WallMap(
         "A kitchen knife",  # slag in the way of the ore
         (
             "oooooooooooooo",
@@ -75,7 +38,7 @@ HANDMADE = (
             "iiiiiiiiiiiiii",
         ),
     ),
-    Commission(
+    WallMap(
         "A carpenter's chisel",  # carbon behind anvil stone
         (
             "  CC      CC  ",
@@ -86,7 +49,7 @@ HANDMADE = (
             "iiiiiiiiiiiiii",
         ),
     ),
-    Commission(
+    WallMap(
         "A guard's spear",  # cracks: leave them be
         (
             "oooooooooooooo",
@@ -97,7 +60,7 @@ HANDMADE = (
             "iisiiiiiiiisii",
         ),
     ),
-    Commission(
+    WallMap(
         "The captain's sword",  # rust: break it before it spreads
         (
             "oooCoooooCoooo",
@@ -108,4 +71,52 @@ HANDMADE = (
             "siiiiiiiiiiiis",
         ),
     ),
+    WallMap(
+        "The king's greatsword",  # flux: break it to clean what's round it
+        (
+            "oooCooCCooCooo",
+            "iiiiiiiiiiiiii",
+            "issfsiiiisfssi",
+            "iisrsiiiisrsii",
+            "iiiiiixxiiiiii",
+            "iiiiiiiiiiiiii",
+        ),
+    ),
 )
+ITEMS = (
+    "horseshoe",
+    "hinge",
+    "hatchet",
+    "trowel",
+    "dagger",
+    "cleaver",
+    "lantern hook",
+    "ploughshare",
+    "halberd",
+    "longsword",
+)
+LONGEST_ANVIL = 4
+
+
+def recipe(depth: int) -> Recipe:
+    """Return what the ``depth``-th wall after the handmade ones is made to (0 first)."""
+    return Recipe(
+        rows=min(6 + depth // 2, MOST_ROWS),
+        common=IRON,
+        chances=(
+            (ORE, 0.15),
+            (CARBON, 0.04 + 0.01 * min(depth, 4)),
+            (SLAG, 0.08 + 0.01 * min(depth, 8)),
+            (CRACK, 0.03 if depth >= 1 else 0.0),
+            (RUST, 0.03 if depth >= 2 else 0.0),
+            (FLUX, 0.03),
+        ),
+        run=Run(ANVIL, min(0.15 + 0.05 * depth, 0.5), 2, LONGEST_ANVIL),
+        gap=Gap(0.1, 2),
+    )
+
+
+def ordered(depth: int, random: Random) -> WallMap:
+    """Return the ``depth``-th commission after the handmade ones (0 first)."""
+    rows = made(recipe(depth), COLUMNS, random)
+    return WallMap(f"A {ITEMS[random.randrange(len(ITEMS))]}", rows)

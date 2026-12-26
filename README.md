@@ -33,40 +33,33 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | --- | --- |
 | Once | `task setup` (the forge editable, the libraries at their tag, the tools) |
 | Changing a library too | `task setup:kits` (alloworld-kits beside this repository, editable) |
-| While working | `task fix`, `task test -- -k name`, `task preview` (a throwaway save), `task phone` (the phone's screen in a window) |
-| Changing code that should change nothing in play | `task record` before, `task record:check` after: 116 scenes, and which play or look different (`tools/scenes.py`) |
-| After changing the controls, or adding a rule | `task design` (AlloEngine renews its parts of [docs/design.md](docs/design.md); the rest is written by hand, in the same nine sections) |
+| While working | `task fix`, `task test -- -k name`, `task preview` (a throwaway save), `task preview:wall -- 6` (from a later wall), `task phone` (the phone's screen in a window) |
+| Changing code that should change nothing in play | `task record` before, `task record:check` after: 132 scenes, and which play or look different (`tools/scenes.py`) |
+| After changing the controls, or what the game is made of | `task design` (AlloEngine renews its parts of [docs/design.md](docs/design.md); the rest is written by hand, in the same nine sections) |
 | Before every commit | `task check` |
 | Builds | `task build:desktop`, `task build:android` (on Windows, an administrator's PowerShell) |
 
 ### Layout of the `theforge` package
 
+Everything but `desktop/` and `phone/` is toolkit-free (`tests/test_layout.py` checks).
+
 | Module | What's in it |
 | --- | --- |
-| `court` | The field, paddle and ball both modes share (no toolkit, like everything but the apps) |
-| `classic` | Brick Breaker's rules |
-| `forge/` | The forge: `stats` (the smith's, from a level), `blocks` (the cast), `blade` (quality, grades, heat), `commissions` (the handmade walls), `generate` (the endless ones), `spreading` (cracks and rust, each an AlloEngine `Rule`), `game` (the rules) |
-| `modes` | The two modes, `make()` one, and `fine_blades()` |
-| `trim`, `smith` | What the forge is drawn in, and who's at it (a level and a trim) |
+| `court` | The field both modes are played on, described as a ballkit `Court`: its size, the ball's speeds, the paddle |
+| `classic` | Brick Breaker: a ballkit `BrickGame` of two walls in four colours |
+| `forge/` | The forge: `game` (a `BrickGame` where each wall is a blade), `blocks` (the cast), `blade` (quality, grades, heat), `commissions` (the handmade walls, and the recipe for the endless ones), `stats` (the smith's, from a level) |
+| `modes`, `smith` | The two modes, `make()` one, `fine_blades()`; and who's at it (a level and what they wear) |
+| `drawing/` | How each mode differs from ballkit's `BrickLook`: its colours, marks and the lines above the wall |
 | `palette` | The light and dark themes, and each grade's colour |
-| `drawing/` | Drawn through sketchkit's `Sketch`: `look` (the colours), `classic`, `forge` |
-| `progress` | Experience from blades, and levels |
-| `save`, `ledger` | The save file (checked as it's read), and noting a finished game in it |
-| `words` | What's said: a finished game, the smith, the blades made |
-| `spec`, `keeper` | The forge as arcadeshell's screens show it, and the host they're given over the save |
-| `embed` | All another app (Number Go Up) takes, in one place: the game without the standalone save, keeper or apps (`tests/test_embed.py` checks it loads no toolkit) |
-| `app` | The forge standing alone, as arcadeshell's `App`: its title, colours, save, the smith's level and the blades |
-| `desktop/`, `phone/` | Opening that in arcadeshell's window (Qt) and phone screen (Flet) |
+| `progress` | What's kept between games: experience from blades, levels, records and blades made, in alloengine's save |
+| `spec`, `app`, `embed` | The forge as arcadeshell shows it, standing alone, and all another app (Number Go Up) takes |
+| `desktop/`, `phone/` | Opening it in arcadeshell's window (Qt) and phone screen (Flet) |
 
-The libraries are from [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits),
-asked for by version range in `pyproject.toml` (any release in it will do, so an app
-takes a kits fix without waiting for this game) and pinned by tag in
-`requirements/libs.txt`, the one tested here (v0.63.0): `arcadekit` (the game
-core), `sketchkit` (drawing), `arcadeshell` (the game's screens on the desktop and
-the phone, and the records popped up after a game that wins or places; it brings
-`menukit`, `settingskit` and `hudkit`, pinned beside it), `savekit` (the
-save: where it's kept, written whole, checked when read) and `recordkit` (the records: a
-top 10 of scores in each mode).
+The game is made of AlloEngine's parts, from
+[alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits): `ballkit` plays it and shows
+it (the ball, the paddle, the walls and what spreads through them), `hudkit` has the lines and
+bars above the wall, and `alloengine` keeps the save and stands the app alone. They're pinned by
+tag in `requirements/libs.txt`, by range in `pyproject.toml`.
 
 ### Releases
 

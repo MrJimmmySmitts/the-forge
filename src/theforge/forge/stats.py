@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from arcadekit.core import STEPS_A_SECOND
 from arcadekit.growth import raise_in_turn
 
 from theforge.court import BALLS, PADDLE_WIDTH
@@ -19,8 +18,8 @@ ORDER = ("arm", "grip", "temper", "eye", "stamina")
 MOST = {"arm": 2, "grip": 2, "temper": 2, "eye": 2, "stamina": 2}
 """How far each stat can be raised above the plain smith's."""
 GRIP_WIDTH = 0.8  # each point of Grip widens the paddle this much, in units
-HEAT_STEPS = STEPS_A_SECOND * 2  # the ball warms a level every 2 s off the paddle
-TEMPER_STEPS = STEPS_A_SECOND // 2  # each point of Temper makes that 0.5 s longer
+HEAT_SECONDS = 2.0  # off the paddle, for the ball to warm a level
+TEMPER_SECONDS = 0.5  # more for each point of Temper
 
 
 @dataclass(frozen=True)
@@ -55,9 +54,9 @@ class SmithStats:
         return PADDLE_WIDTH + self.grip * GRIP_WIDTH
 
     @property
-    def heat_steps(self) -> int:
-        """Return the steps off the paddle the ball takes to warm one level."""
-        return HEAT_STEPS + self.temper * TEMPER_STEPS
+    def heat_seconds(self) -> float:
+        """Return the seconds off the paddle the ball takes to warm one level."""
+        return HEAT_SECONDS + self.temper * TEMPER_SECONDS
 
     @property
     def balls(self) -> int:
