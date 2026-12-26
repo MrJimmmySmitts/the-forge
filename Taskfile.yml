@@ -138,6 +138,13 @@ tasks:
     cmds:
       - "{{.PYTHON}} -m theforge {{.CLI_ARGS}}"
 
+  preview:wall:
+    desc: Play from a later wall, with a throwaway save (`task preview:wall -- 6`)
+    env:
+      QT_QPA_PLATFORM: ""
+    cmds:
+      - "{{.PYTHON}} tools/from_wall.py {{.CLI_ARGS}}"
+
   phone:
     desc: Play the phone's screen in a desktop window (Flet), with a throwaway save
     env:

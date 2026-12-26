@@ -12,7 +12,7 @@ from ballkit.maps import WallMap, read
 
 from theforge.court import BALLS, COLUMNS, GRID, HEIGHT, PADDLE_WIDTH
 from theforge.forge.blade import START, Grade, grade_of, tempered
-from theforge.forge.blocks import ANVIL, CARBON, CAST, CRACK, IRON, ORE, RUST, SLAG, Metal
+from theforge.forge.blocks import ANVIL, CARBON, CAST, CRACK, FLUX, IRON, ORE, RUST, SLAG, Metal
 from theforge.forge.commissions import HANDMADE, ITEMS, LONGEST_ANVIL, ordered
 from theforge.forge.game import QUENCHES, Forge
 from theforge.forge.stats import MOST, ORDER, SmithStats, for_level
@@ -87,11 +87,12 @@ class CastTests(unittest.TestCase):
         self.assertEqual(
             [(k.mark, k.name, k.health, k.quality, k.points, k.optional) for k in CAST],
             [("i", "Plain iron", 1, 0, 1, False), ("o", "Pure ore", 1, 3, 2, False),
-             ("C", "Carbon", 3, 8, 5, False), ("s", "Slag", 1, -5, 1, True),
+             ("C", "Carbon", 3, 8, 5, False), ("f", "Flux", 1, 2, 2, False),
+             ("s", "Slag", 1, -5, 1, True),
              ("x", "Crack", 1, -3, 1, True), ("r", "Rust", 1, -4, 1, True),
              ("#", "Anvil stone", None, 0, 0, False)],
         )  # fmt: skip
-        self.assertEqual([kind for kind in CAST if kind.needed], [IRON, ORE, CARBON])
+        self.assertEqual([kind for kind in CAST if kind.needed], [IRON, ORE, CARBON, FLUX])
 
 
 class BladeTests(unittest.TestCase):
@@ -118,7 +119,7 @@ class CommissionTests(unittest.TestCase):
             there = {block.kind for block in read(commission, CAST, GRID).values()}
             brought.append(there - seen)
             seen |= there
-        self.assertEqual(brought, [{ORE}, {SLAG}, {CARBON, ANVIL}, {CRACK}, {RUST}])
+        self.assertEqual(brought, [{ORE}, {SLAG}, {CARBON, ANVIL}, {CRACK}, {RUST}, {FLUX}])
 
     def test_made_up_walls_grow_harder_and_never_shut_a_block_in(self) -> None:
         first = ordered(0, random.Random(1))
@@ -256,6 +257,27 @@ class ForgeTests(unittest.TestCase):
         game = forge("rs#", "#", "i")
         wait(game, 7)
         self.assertEqual((kinds(game)[1, 0], kinds(game)[0, 1]), (SLAG, ANVIL))
+
+    def test_flux_cleans_what_is_beside_it_into_iron(self) -> None:
+        for mark in "sxr":
+            game = forge(f" {mark}  i", f"{mark}f{mark}{mark}", stats=SmithStats(eye=2))
+            shoot(game, (1, 1))
+            self.assertEqual(kinds(game), {(1, 0): IRON, (0, 1): IRON, (2, 1): IRON, (4, 0): IRON,
+                                           (3, 1): CAST.marked(mark)}, mark)  # fmt: skip
+            self.assertEqual((game.quality, game.score), (START + 2, 2), "only the flux's own")
+
+    def test_flux_leaves_the_good_blocks_and_the_anvil_alone(self) -> None:
+        game = forge("oC", "f#")
+        shoot(game, (0, 1))
+        self.assertEqual(kinds(game), {(0, 0): ORE, (1, 0): CARBON, (1, 1): ANVIL})
+
+    def test_iron_cleaned_from_slag_has_to_go_too(self) -> None:
+        game = Forge(1, commissions=[WallMap("One", ("sf",)), WallMap("Two", ("i",))])
+        game.start()
+        shoot(game, (1, 0))
+        self.assertEqual((game.number, game.blades), (1, []))
+        shoot(game, (0, 0))
+        self.assertEqual((game.number, len(game.blades)), (2, 1))
 
     def test_eye_shows_where_rust_and_cracks_go(self) -> None:
         for eye, seen in ((0, []), (1, [(1, 0)]), (2, [(1, 0), (1, 2)])):

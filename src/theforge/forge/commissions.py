@@ -14,7 +14,7 @@ from ballkit.making import Gap, Recipe, Run, made
 from ballkit.maps import WallMap
 
 from theforge.court import COLUMNS, MOST_ROWS
-from theforge.forge.blocks import ANVIL, CARBON, CRACK, IRON, ORE, RUST, SLAG
+from theforge.forge.blocks import ANVIL, CARBON, CRACK, FLUX, IRON, ORE, RUST, SLAG
 
 HANDMADE = (
     WallMap(
@@ -71,6 +71,17 @@ HANDMADE = (
             "siiiiiiiiiiiis",
         ),
     ),
+    WallMap(
+        "The king's greatsword",  # flux: break it to clean what's round it
+        (
+            "oooCooCCooCooo",
+            "iiiiiiiiiiiiii",
+            "issfsiiiisfssi",
+            "iisrsiiiisrsii",
+            "iiiiiixxiiiiii",
+            "iiiiiiiiiiiiii",
+        ),
+    ),
 )
 ITEMS = (
     "horseshoe",
@@ -98,6 +109,7 @@ def recipe(depth: int) -> Recipe:
             (SLAG, 0.08 + 0.01 * min(depth, 8)),
             (CRACK, 0.03 if depth >= 1 else 0.0),
             (RUST, 0.03 if depth >= 2 else 0.0),
+            (FLUX, 0.03),
         ),
         run=Run(ANVIL, min(0.15 + 0.05 * depth, 0.5), 2, LONGEST_ANVIL),
         gap=Gap(0.1, 2),

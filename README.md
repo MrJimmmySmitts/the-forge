@@ -33,8 +33,8 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | --- | --- |
 | Once | `task setup` (the forge editable, the libraries at their tag, the tools) |
 | Changing a library too | `task setup:kits` (alloworld-kits beside this repository, editable) |
-| While working | `task fix`, `task test -- -k name`, `task preview` (a throwaway save), `task phone` (the phone's screen in a window) |
-| Changing code that should change nothing in play | `task record` before, `task record:check` after: 116 scenes, and which play or look different (`tools/scenes.py`) |
+| While working | `task fix`, `task test -- -k name`, `task preview` (a throwaway save), `task preview:wall -- 6` (from a later wall), `task phone` (the phone's screen in a window) |
+| Changing code that should change nothing in play | `task record` before, `task record:check` after: 132 scenes, and which play or look different (`tools/scenes.py`) |
 | After changing the controls, or what the game is made of | `task design` (AlloEngine renews its parts of [docs/design.md](docs/design.md); the rest is written by hand, in the same nine sections) |
 | Before every commit | `task check` |
 | Builds | `task build:desktop`, `task build:android` (on Windows, an administrator's PowerShell) |

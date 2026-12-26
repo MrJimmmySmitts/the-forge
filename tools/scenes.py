@@ -311,6 +311,14 @@ def spreading(wall: Sequence[str], eye: int, seed: int, *, broken: bool) -> Iter
     yield state(game)
 
 
+def cleaned() -> Iterator[str | Look]:
+    """Break each flux in a wall, one after another, and see what's beside it cleaned."""
+    game = _forge(CLEANED, SmithStats(eye=2))
+    for at in ((2, 0), (2, 1), (2, 2)):
+        _send(game, _under(at), 0.0)
+        yield from watched(game, 0.2)
+
+
 def finished(quality: float, *, commissions: int = 1) -> Iterator[str | Look]:
     """Finish a blade of ``quality``: its grade, its bonus, and the next commission."""
     walls = [WallMap(f"Blade {n}", ("i", "  ss", "  #")) for n in range(commissions)]
@@ -370,7 +378,13 @@ def smiths() -> Iterator[str]:
 
 MIXED = ("iixiirii", "iiriixii", "iiiiiiii", "CxCrC#ii")
 SHUT_IN = ("x#r", "#i#")  # nowhere to spread
-WALLS = {"mixed": MIXED, "shut in": SHUT_IN, "all iron but one": ("iiiiii", "iiriii", "iiiiii")}
+CLEANED = (" sfr  ii", " xfx iii", "irfsi")
+WALLS = {
+    "mixed": MIXED,
+    "with flux": CLEANED,
+    "shut in": SHUT_IN,
+    "all iron but one": ("iiiiii", "iiriii", "iiiiii"),
+}
 PARTS = {
     name: Worn(**{name: getattr(WORN, name)})
     for name in ("ball", "paddle", "finish", "backdrop", "trail", "shatter")
@@ -411,6 +425,7 @@ SCENES: dict[str, Scene] = {
                               *(float(g.least) for g in Grade)})},
     "three blades, one after another": partial(finished, 55.0, commissions=3),
     **{f"quenched, level {level}": partial(quenched, level) for level in (1, 4, 9)},
+    "flux, one after another": cleaned,
     "every commission": commissions,
     "what each level gives": smiths,
 }  # fmt: skip

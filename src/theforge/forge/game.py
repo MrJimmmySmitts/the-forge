@@ -8,6 +8,7 @@
   once, three times a wall.
 * **Cracks and rust spread.** Breaking a crack runs one into a block beside it; rust left standing
   spreads every few seconds. Where each will go is chosen ahead, so Eye can show it.
+* **Flux cleans.** Breaking it turns the slag, cracks and rust beside it into plain iron.
 * A run goes on, commission after commission, until the last ball is lost.
 """
 
@@ -19,13 +20,14 @@ from arcadekit.buildup import Buildup
 from arcadekit.core import Control
 from arcadekit.paths import Cell
 from ballkit.bricks import BrickGame
+from ballkit.changing import Changes
 from ballkit.maps import WallMap, read
 from ballkit.spreading import Creeps, RunsOn
 from ballkit.wall import Wall
 
 from theforge.court import COURT, GRID
 from theforge.forge.blade import HOTTEST, START, Grade, grade_of, tempered
-from theforge.forge.blocks import CAST, CRACK, RUST, Metal
+from theforge.forge.blocks import CAST, CLEANS, CRACK, FLUX, RUST, Metal
 from theforge.forge.commissions import HANDMADE, ordered
 from theforge.forge.stats import SmithStats
 
@@ -55,8 +57,8 @@ class Forge(BrickGame[Metal]):
         )
         self.quality = START
         self.warming = Buildup(self.stats.heat_seconds, HOTTEST, vents=QUENCHES)
-        spreaders = (RunsOn(CRACK), Creeps(RUST, RUST_SECONDS))
-        return Wall(GRID, read(self.commission, CAST, GRID), self.random, spreaders)
+        rules = (RunsOn(CRACK), Creeps(RUST, RUST_SECONDS), Changes(FLUX, CLEANS))
+        return Wall(GRID, read(self.commission, CAST, GRID), self.random, rules)
 
     # ----- the blade -----
 

@@ -21,7 +21,7 @@ and inside Number Go Up as one of its Side Quests.
 ## The world
 
 You're a smith at the anvil, taking orders one after another: first a farmer's sickle, and by the
-fifth, the captain's sword. There's no story beyond the orders. Each blade you finish teaches the
+sixth, the king's greatsword. There's no story beyond the orders. Each blade you finish teaches the
 smith something, and the better the blade, the more.
 
 ## How it plays
@@ -125,6 +125,7 @@ Variants: Forge, Classic.
 | Plain iron | 1 | 0 | The filler: points, no change to the blade |
 | Pure ore | 1 | +3 | The everyday good block |
 | Carbon | 3 | +8 | Hard, and worth the work |
+| Flux | 1 | +2 | Breaking it turns the slag, cracks and rust beside it into plain iron |
 | Slag | 1 | -5 | Often in front of the good blocks: break it or go round |
 | Crack | 1 | -3 | Breaking it runs a crack into a block beside it |
 | Rust | 1 | -4 | Left standing, it spreads into a block beside it every 6 seconds |
@@ -135,13 +136,17 @@ standing, so going round them is a real choice. Where a crack or rust spreads ne
 chosen ahead, so Eye can show it.
 
 Cracks and rust are two of the engine's own ways to spread (ballkit's `RunsOn` and `Creeps`), named
-where the forge builds its wall. A new block that spreads names one too, or gives the engine another.
+where the forge builds its wall; flux is its `Changes`. A new block that does something to the wall
+names one too, or gives the engine another.
+
+Iron cleaned from slag has to be broken like any other, so breaking flux trades a risk for a little
+work, and clears the way to what the slag was guarding.
 
 ### Commissions
 
-Each wall is an order with its own layout, drawn as a text map: five handmade ones bring
+Each wall is an order with its own layout, drawn as a text map: six handmade ones bring
 in the cast one kind at a time (a farmer's sickle, a kitchen knife, a carpenter's chisel,
-a guard's spear, the captain's sword); after them, walls are generated from the game's
+a guard's spear, the captain's sword, the king's greatsword); after them, walls are generated from the game's
 seed, harder as the run goes on, without end.
 
 ### Classic
@@ -172,7 +177,7 @@ None of its own.
 
 ### Rule: what's in force, told of each moment
 
-The engine's own: `Creeps`, `RunsOn`.
+The engine's own: `Changes`, `Creeps`, `RunsOn`.
 
 ### Piece: what's on the screen
 
@@ -208,6 +213,9 @@ Up. On its own the smith is plain.
   did, but for two small things: a break effect that's worn fades while the next ball waits, instead
   of freezing, and in the classic the ball passes over the spare balls, not under them.
 
+- **Flux by description** (26 December 2026): a kind, its colour, a wall and a line naming the
+  engine's `Changes`, which it gained for this. Cracks and rust are cleaned as slag is.
+
 ## Where it stands
 
 Both modes are built, on the computer and the phone, from AlloEngine's parts, and play as they always
@@ -224,7 +232,7 @@ Made with: AlloEngine, arcadekit, sketchkit, hudkit, arcadeshell, ballkit.
 ## What's next
 
 - **Where a run starts**: at the first commission, or further on.
-- **Later, if wanted**: flux (cleans the slag beside it), brittle iron (falling shards to
+- **Later, if wanted**: brittle iron (falling shards to
   catch), star metal (rare, deep in the wall), tongs (catch and re-aim the ball), the
   whetstone, and reworking a blade.
 - **Art, sound**, and a cosmetic to earn on its own.

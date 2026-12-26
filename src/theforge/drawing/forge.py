@@ -19,7 +19,7 @@ from sketchkit.palette import Palette, mix
 
 from theforge.court import WIDTH
 from theforge.forge.blade import BEST, HOTTEST
-from theforge.forge.blocks import ANVIL, CARBON, CAST, CRACK, IRON, ORE, RUST, SLAG
+from theforge.forge.blocks import ANVIL, CARBON, CAST, CRACK, FLUX, IRON, ORE, RUST, SLAG
 from theforge.forge.game import Forge
 from theforge.palette import grade_colour
 
@@ -46,6 +46,7 @@ class ForgeLook(BrickLook):
             IRON: mix(colours.muted, colours.surface, 0.45),
             ORE: colours.green,
             CARBON: colours.primary,
+            FLUX: colours.purple,
             SLAG: mix(colours.red, colours.muted, 0.55),
             CRACK: mix(colours.red, colours.surface, 0.35),
             RUST: mix(colours.red, colours.amber, 0.5),
