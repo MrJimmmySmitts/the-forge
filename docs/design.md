@@ -63,7 +63,7 @@ the Quench button on the phone) cools it at once, three times a wall.
 ### The smith
 
 The smith's stats come from their **level** alone: each level above 1 raises the next
-stat in turn, up to each one's most (arcadekit's `raise_in_turn`). Nothing is bought or
+stat in turn, up to each one's most (the engine's `raise_in_turn`). Nothing is bought or
 picked, so the same level always plays the same, and level 1 can clear every wall.
 
 | Stat | Each point (at most 2) |
@@ -79,12 +79,12 @@ blade teaches by its grade (Scrap 1 XP, Plain 2, Fine 3, Superior 4, Masterwork 
 level `n` takes `10 × (n-1) × n / 2` XP (level 2 at 10, 3 at 30, 4 at 60), up to level
 11, where every stat is at its most. The classic teaches nothing. **In Number Go Up** the
 level is the character's instead, and the app brings its own prize boxes (one for each
-blade Fine or better: `fine_blades`), cosmetics (a `Trim`) and synced scores.
+blade Fine or better: `fine_blades`), cosmetics (what's `Worn`) and synced scores.
 
 ### Records
 
 Each mode keeps its top 10 scores, each with the day it was played. A win always pops
-them up (arcadeshell's records), the new game marked and the other mode's a pick away;
+them up (the engine's records), the new game marked and the other mode's a pick away;
 any other game does if it places, so the first ten games of a mode always do, then only
 the ones that make the top 10.
 
@@ -134,8 +134,8 @@ A wall is cleared when every block that isn't bad is gone: the bad ones may be l
 standing, so going round them is a real choice. Where a crack or rust spreads next is
 chosen ahead, so Eye can show it.
 
-Cracks and rust are each one of AlloEngine's rules (`forge/spreading.py`), told of every block broken
-and every step in play. A new block that spreads would be a class of its own beside them.
+Cracks and rust are two of the engine's own ways to spread (ballkit's `RunsOn` and `Creeps`), named
+where the forge builds its wall. A new block that spreads names one too, or gives the engine another.
 
 ### Commissions
 
@@ -172,13 +172,11 @@ None of its own.
 
 ### Rule: what's in force, told of each moment
 
-- **Spreader**: A kind of block that spreads into the good ones beside it.
-  - **Crack**: Runs into the block beside it when it's broken.
-  - **Rust**: Left standing, all of it spreads every six seconds the ball is in play.
+The engine's own: `Creeps`, `RunsOn`.
 
 ### Piece: what's on the screen
 
-None of its own.
+The engine's own: `Bar`, `Dots`, `Words`.
 <!-- engine: end -->
 
 ## How it looks and sounds
@@ -192,7 +190,7 @@ the blade's quality as a bar in its grade's colour, the ball's heat in words, an
 The ball's own colour is its heat too. Where Eye sees a crack or rust going next is outlined. There's
 no sound.
 
-What's worn (a `Trim`: ball, paddle, finish, backdrop, trail and break effect) comes from Number Go
+What's worn (ball, paddle, finish, backdrop, trail and break effect: ballkit's `Worn`) comes from Number Go
 Up. On its own the smith is plain.
 
 ## What was decided
@@ -204,24 +202,23 @@ Up. On its own the smith is plain.
   and level 1 can clear every wall.
 - **Anvil stone comes in short runs**, so a generated wall never shuts a block in.
 - **The classic stays** as it was, teaches nothing, and keeps its own records.
-- **One of the engine's roles** (December 2026). Cracks and rust are rules: each waits for a moment of
-  its own, a break or six seconds in play, and the forge no longer asks which is which. The other
-  kinds of block differ only in numbers, so they stay a table. The ball and paddle are the court's own
-  physics, and there's nothing on the field to press, so there are no entities, behaviours, actions
-  or pieces. Heat is one number the ball carries, so it isn't an effect; something on the ball for a
-  while, such as flux, would be.
+- **Made from the engine alone** (26 December 2026). The ball, the paddle, the walls, what spreads,
+  the heat's build-up, the bars and lines, the save and the levels are all AlloEngine's; what's here
+  is the numbers, the words, the colours, the walls, and what a blade is. It plays and looks as it
+  did, but for two small things: a break effect that's worn fades while the next ball waits, instead
+  of freezing, and in the classic the ball passes over the spare balls, not under them.
 
 ## Where it stands
 
-Both modes are built, on the computer and the phone. Version 0.4.0 plays as 0.3.5 did: it moved the
-game onto AlloEngine, and its window and phone screen are arcadeshell's.
+Both modes are built, on the computer and the phone, from AlloEngine's parts, and play as they always
+have.
 
 A bot that follows the ball but doesn't aim (12 games each at levels 1 and 11) finishes its first
 blade in 2 to 5½ minutes, about 3 on average, and the top level is no quicker than the first. Whether
 that's too long is for playing to say.
 
 <!-- engine: kits -->
-Made with: arcadekit, sketchkit, arcadeshell, recordkit, savekit.
+Made with: AlloEngine, arcadekit, sketchkit, hudkit, arcadeshell, ballkit.
 <!-- engine: end -->
 
 ## What's next

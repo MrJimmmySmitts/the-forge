@@ -22,11 +22,11 @@ def make(seed: int, mode: str, smith: Smith | None = None) -> Bricks | Forge:
     """Return a new game of ``mode`` (the forge for anything but :data:`CLASSIC`).
 
     ``smith`` brings the level, which gives the smith their stats at the forge
-    (the classic has none), and the trim it's drawn in, in either.
+    (the classic has none), and what it's drawn in, in either.
     """
     smith = smith or Smith()
-    game = Bricks(seed) if mode == CLASSIC else Forge(seed, for_level(smith.level))
-    game.trim = smith.trim
+    game: Bricks | Forge = Bricks(seed) if mode == CLASSIC else Forge(seed, for_level(smith.level))
+    game.worn = smith.worn
     return game
 
 

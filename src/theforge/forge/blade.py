@@ -37,11 +37,6 @@ class Grade(Enum):
         self.least = least
         self.bonus = bonus
 
-    @classmethod
-    def from_key(cls, key: object) -> Grade | None:
-        """Return the grade saved as ``key``, or ``None``."""
-        return next((grade for grade in cls if grade.key == key), None)
-
 
 def grade_of(quality: float) -> Grade:
     """Return the grade a blade of ``quality`` gets."""

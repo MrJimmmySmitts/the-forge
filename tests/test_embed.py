@@ -6,10 +6,8 @@ import subprocess
 import sys
 import unittest
 
-STANDALONE = ("theforge.app", "theforge.keeper", "theforge.save", "theforge.ledger",
-              "theforge.progress", "theforge.words", "theforge.desktop", "theforge.phone",
-              "theforge.__main__",
-              "PySide6", "flet")  # fmt: skip
+STANDALONE = ("theforge.app", "theforge.progress", "alloengine.keeper", "theforge.desktop",
+              "theforge.phone", "theforge.__main__", "PySide6", "flet")  # fmt: skip
 
 
 class EmbedTests(unittest.TestCase):
@@ -31,7 +29,11 @@ class EmbedTests(unittest.TestCase):
         for name in embed.__all__:
             self.assertTrue(hasattr(embed, name), name)
         self.assertEqual(embed.SPEC.name, "The Forge")
-        self.assertGreater(len(embed.MODES), 1)
+        self.assertEqual([key for key, _ in embed.MODES], [embed.FORGE, embed.CLASSIC])
+        game = embed.make(1, embed.FORGE, embed.Smith(4, embed.Worn(ball="#112233")))
+        assert isinstance(game, embed.Forge)
+        self.assertEqual(game.stats, embed.for_level(4))
+        self.assertEqual(game.worn.ball, "#112233")
 
 
 if __name__ == "__main__":

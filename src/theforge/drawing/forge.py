@@ -1,196 +1,96 @@
-"""The forge drawn: placeholder blocks, the blade's quality and the ball's heat (no toolkit).
+"""How the forge looks: the blade's quality, the ball's heat, and the cast (no toolkit).
 
-Two lines above the wall: the commission and the last blade's grade, the spare
-balls; then the blade's quality as a bar in its grade's rarity colour, the
-grade, the ball's heat and the quenches left. A line under the paddle says what
-the level gives the smith. Each block is a plain box in a colour, with a letter for
-anything but plain iron, and dots for carbon's health still to take (the letter
-moves left to make room); where Eye sees a crack or rust spreading next is
-outlined. The ball's colour is its heat. :func:`draw_bricks` draws either of Brick Breaker's
-variants, for the UIs' specs.
+Above the wall: the commission, the last blade's grade and the spare balls; then the blade's
+quality as a bar in its grade's loot colour, the grade, the heat and the quenches left. Under the
+paddle: what the level gives the smith. Good blocks are in cool colours and bad ones in warm,
+each with its letter but plain iron, and the ball's colour is its heat.
 """
 
 from __future__ import annotations
 
-from arcadekit.vector import Vec
-from sketchkit.palette import Palette, mix
-from sketchkit.sketch import Sketch
+from collections.abc import Callable
+from typing import Any
 
-from theforge.classic import Bricks
-from theforge.court import (
-    BALL_RADIUS,
-    BRICK_HEIGHT,
-    BRICK_WIDTH,
-    HEIGHT,
-    PADDLE_HEIGHT,
-    PADDLE_TOP,
-    WALL_TOP,
-    WIDTH,
-    BrickCourt,
-)
-from theforge.drawing import classic
-from theforge.drawing.look import BrickLook, draw_backdrop, draw_effects, look_of
-from theforge.forge.blade import BEST
-from theforge.forge.blocks import Block, Kind
+from ballkit.blocks import Kind
+from ballkit.look import BrickLook, Game
+from hudkit.place import Box, Place
+from hudkit.showing import Bar, Dots, Words
+from sketchkit.palette import Palette, mix
+
+from theforge.court import WIDTH
+from theforge.forge.blade import BEST, HOTTEST
+from theforge.forge.blocks import ANVIL, CARBON, CAST, CRACK, IRON, ORE, RUST, SLAG
 from theforge.forge.game import Forge
 from theforge.palette import grade_colour
 
-GAP = 0.08  # round each block, in units
-PIP = 0.1  # a health dot's radius
-TOP_LINE = 1.2
-SECOND_LINE = 2.9
-BAR = (0.8, 9.0, 0.7)  # the quality bar's left, width and height
-SPARE = 0.25  # a spare ball's radius
 HEAT_WORDS = ("Cold", "Warm", "Hot", "White hot")
-LETTERS = {
-    Kind.ORE: "o",
-    Kind.CARBON: "C",
-    Kind.SLAG: "s",
-    Kind.CRACK: "x",
-    Kind.RUST: "r",
-    Kind.ANVIL: "#",
-}
+Shade = Callable[[Any, Palette], str]
 
 
-def draw_bricks(sketch: Sketch, game: Bricks | Forge) -> None:
-    """Draw either of Brick Breaker's variants."""
-    if isinstance(game, Forge):
-        draw(sketch, game)
-    else:
-        classic.draw(sketch, game)
+def heat_colour(game: Forge, colours: Palette) -> str:
+    """Return the ball's colour at its heat; cold, it's what's worn or the theme's."""
+    white = mix(colours.amber, "#FFFFFF", 0.75)
+    return (game.worn.ball or colours.text, colours.amber, colours.red, white)[game.heat]
 
 
-def waiting(game: BrickCourt) -> bool:
-    """Return whether a ball waits on the paddle to be served."""
-    return game.serving and not game.over
+class ForgeLook(BrickLook):
+    """The engine's look, with the cast's colours and a ball that shows its heat."""
+
+    def mark(self, kind: Kind) -> str:
+        """Return the kind's letter: none for plain iron, which is most of a wall."""
+        return "" if kind == IRON else kind.mark
+
+    def colour(self, kind: Kind, colours: Palette) -> str:
+        """Return a block's colour in the theme: good ones cool, bad ones warm."""
+        shades: dict[Kind, str] = {
+            IRON: mix(colours.muted, colours.surface, 0.45),
+            ORE: colours.green,
+            CARBON: colours.primary,
+            SLAG: mix(colours.red, colours.muted, 0.55),
+            CRACK: mix(colours.red, colours.surface, 0.35),
+            RUST: mix(colours.red, colours.amber, 0.5),
+            ANVIL: mix(colours.text, colours.surface, 0.25),
+        }
+        return shades[kind]
+
+    def ball_colours(self, game: Game, colours: Palette) -> tuple[str, str | None]:
+        """Return its heat's colour, ringed in red when it's white hot."""
+        if not isinstance(game, Forge):
+            return super().ball_colours(game, colours)
+        return heat_colour(game, colours), colours.red if game.heat == HOTTEST else None
 
 
-def header_text(game: Forge) -> tuple[str, str, str, str, str]:
-    """Return the lines above the wall.
-
-    The commission, the last blade (or ``""``), the grade and quality now, the
-    heat, and the quenches left.
-    """
-    last = f"Last blade: {game.blades[-1].label}" if game.blades else ""
-    return (
-        f"{game.wall}. {game.commission.name}",
-        last,
-        f"{game.grade.label} · {round(game.quality)}",
-        HEAT_WORDS[game.heat],
-        f"Quench ×{game.quenches}",
-    )
+def _last_blade(game: Forge) -> str:
+    return f"Last blade: {game.blades[-1].label}" if game.blades else ""
 
 
-def block_colour(kind: Kind, colours: Palette) -> str:
-    """Return a block's fill in the theme: good ones cool, bad ones warm."""
-    return {
-        Kind.IRON: mix(colours.muted, colours.surface, 0.45),
-        Kind.ORE: colours.green,
-        Kind.CARBON: colours.primary,
-        Kind.SLAG: mix(colours.red, colours.muted, 0.55),
-        Kind.CRACK: mix(colours.red, colours.surface, 0.35),
-        Kind.RUST: mix(colours.red, colours.amber, 0.5),
-        Kind.ANVIL: mix(colours.text, colours.surface, 0.25),
-    }[kind]
+def _grade(game: Forge, colours: Palette) -> str:
+    return grade_colour(game.grade, colours)
 
 
-def heat_colour(heat: int, colours: Palette, cold: str | None = None) -> str:
-    """Return the ball's colour at ``heat`` (``cold``: its cold colour, if not the theme's)."""
-    hot = (colours.amber, colours.red, mix(colours.amber, "#FFFFFF", 0.75))
-    return (cold or colours.text, *hot)[heat]
+def _muted(_game: Forge, colours: Palette) -> str:
+    return colours.muted
 
 
-def draw(sketch: Sketch, game: Forge) -> None:
-    """Draw the lines above the wall, the wall, the paddle, the ball and the level's line."""
-    colours = sketch.colours
-    look = look_of(game.trim, colours)
-    sketch.frame(0, 0, WIDTH, HEIGHT)
-    draw_backdrop(sketch, look, WIDTH, HEIGHT)
-    _header(sketch, game, look)
-    for brick, block in game.blocks.items():
-        _block(sketch, brick, block, look)
-    for column, row in game.warnings():
-        sketch.box(
-            column * BRICK_WIDTH,
-            WALL_TOP + row * BRICK_HEIGHT,
-            BRICK_WIDTH,
-            BRICK_HEIGHT,
-            line=colours.amber,
-            radius=0.12,
-        )
-    paddle = game.paddle
-    sketch.box(
-        paddle.x - paddle.width / 2,
-        PADDLE_TOP,
-        paddle.width,
-        PADDLE_HEIGHT,
-        fill=look.paddle,
-        radius=PADDLE_HEIGHT / 2,
-    )
-    draw_effects(sketch, game, look)
-    if not game.over:
-        hottest = game.heat == len(HEAT_WORDS) - 1
-        sketch.circle(
-            game.ball.position,
-            BALL_RADIUS,
-            fill=heat_colour(game.heat, colours, look.ball),
-            line=colours.red if hottest else None,
-        )
-    sketch.text(
-        WIDTH / 2,
-        HEIGHT - 1.2,
-        game.stats.summary,
-        colour=colours.muted,
-        points=sketch.points(0.7),
-    )
+def _line(
+    key: str, at: tuple[float, float], says: Callable[[Forge], str], colour: Shade | None = None,
+    *, tall: float = 0.8, bold: bool = False,
+) -> Words[Forge]:  # fmt: skip
+    """Return a line of words with its middle ``at`` a place on the field."""
+    x, y = at
+    return Words(key, Place.fixed(Box(x - 3, y - tall / 2, 6, tall)), says, colour, bold=bold)
 
 
-def _header(sketch: Sketch, game: Forge, look: BrickLook) -> None:
-    colours = sketch.colours
-    name, last, grade, heat, quench = header_text(game)
-    size = sketch.points(0.8)
-    sketch.text(7, TOP_LINE, name, points=size, bold=True)
-    if last:
-        sketch.text(17, TOP_LINE, last, colour=colours.muted, points=size)
-    for index in range(max(game.balls - 1, 0)):
-        sketch.circle(Vec(WIDTH - 1 - index * 3 * SPARE, TOP_LINE), SPARE, fill=colours.muted)
-    left, width, height = BAR
-    top = SECOND_LINE - height / 2
-    shade = grade_colour(game.grade, colours)
-    sketch.box(left, top, width, height, fill=colours.track, radius=height / 2)
-    if game.quality > 0:
-        filled = width * game.quality / BEST
-        sketch.box(left, top, filled, height, fill=shade, radius=height / 2)
-    sketch.text(13.5, SECOND_LINE, grade, colour=shade, points=size, bold=True)
-    heat_shade = heat_colour(game.heat, colours, look.ball)
-    sketch.text(19, SECOND_LINE, heat, colour=heat_shade, points=size)
-    sketch.text(24.5, SECOND_LINE, quench, colour=colours.muted, points=size)
-
-
-def _block(sketch: Sketch, brick: tuple[int, int], block: Block, look: BrickLook) -> None:
-    colours = sketch.colours
-    column, row = brick
-    x, y = column * BRICK_WIDTH, WALL_TOP + row * BRICK_HEIGHT
-    kind = block.kind
-    sketch.box(
-        x + GAP,
-        y + GAP,
-        BRICK_WIDTH - 2 * GAP,
-        BRICK_HEIGHT - 2 * GAP,
-        fill=look.block(block_colour(kind, colours)),
-        radius=0.12,
-    )
-    letter = LETTERS.get(kind)
-    pips = block.health if block.health > 1 else 0
-    if letter:
-        sketch.text(
-            x + (0.55 if pips else BRICK_WIDTH / 2),
-            y + BRICK_HEIGHT / 2,
-            letter,
-            colour=colours.bg,
-            points=sketch.points(0.65),
-            bold=True,
-        )
-    for index in range(pips):
-        across = x + BRICK_WIDTH - 0.3 - index * 0.28
-        sketch.circle(Vec(across, y + BRICK_HEIGHT / 2), PIP, fill=colours.bg)
+LOOK = ForgeLook(CAST, (
+    _line("order", (7, 1.2), lambda game: f"{game.number}. {game.commission.name}", bold=True),
+    _line("last", (17, 1.2), _last_blade, _muted),
+    Dots[Forge]("spare", Place.fixed(Box(20, 0.95, 7.25, 0.5)), lambda game: game.spare,
+                from_right=True),
+    Bar[Forge]("quality", Place.fixed(Box(0.8, 2.55, 9.0, 0.7)),
+               lambda game: game.quality / BEST, _grade),
+    _line("grade", (13.5, 2.9), lambda game: f"{game.grade.label} · {round(game.quality)}",
+          _grade, bold=True),
+    _line("heat", (19, 2.9), lambda game: HEAT_WORDS[game.heat], heat_colour),
+    _line("quench", (24.5, 2.9), lambda game: f"Quench ×{game.warming.vents}", _muted),
+    _line("smith", (WIDTH / 2, 34.8), lambda game: game.stats.summary, _muted, tall=0.7),
+))  # fmt: skip
